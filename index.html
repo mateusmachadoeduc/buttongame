@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#020a04">
+<title>Aperta Aí! — o jogo do botão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+@property --theme{syntax:'<color>';inherits:true;initial-value:#1fdc4a}
+@property --face{syntax:'<color>';inherits:true;initial-value:#3a3d3c}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  --theme:#1fdc4a;--face:#3a3d3c;--faceText:#fff;
+  --S:min(86vw,52vh,520px);
+  font-family:'Fredoka',system-ui,sans-serif;color:#fff;background:#010603;
+  overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
+  transition:--theme .35s,--face .12s;
+}
+.bg{position:fixed;inset:0;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--theme) 30%,#000) 0%,color-mix(in srgb,var(--theme) 12%,#000) 40%,#000 85%)}
+.bg::before{content:'';position:absolute;inset:0;opacity:.55;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 44px,color-mix(in srgb,var(--theme) 14%,transparent) 45px 48px,transparent 49px 96px)}
+.strut{position:fixed;top:-8vh;width:min(11vw,70px);height:62vh;border:3px solid color-mix(in srgb,var(--theme) 40%,#000);background:linear-gradient(color-mix(in srgb,var(--theme) 18%,#000),color-mix(in srgb,var(--theme) 6%,#000));border-radius:10px}
+.strut.l{left:14%;transform:rotate(-14deg)} .strut.r{right:14%;transform:rotate(14deg)}
+#sparks{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+
+.app{position:relative;height:100%;display:flex;flex-direction:column;align-items:center}
+.hud{width:100%;max-width:680px;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 16px 0;gap:8px}
+.hud .col{display:flex;flex-direction:column;gap:12px;min-width:90px}
+.iconbtn{width:52px;height:52px;border-radius:50%;border:none;cursor:pointer;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 40%,#fff 0 35%,#d9d9d9 70%,#aaa);color:#1a1a1a;font:700 20px 'Fredoka',sans-serif;
+  box-shadow:0 0 18px rgba(255,255,255,.55),0 0 4px #fff}
+.iconbtn.off{opacity:.45}
+.mid{text-align:center;flex:1}
+.timer{font-family:'Lilita One',sans-serif;font-size:clamp(26px,7vw,38px);letter-spacing:1px;text-shadow:0 0 14px color-mix(in srgb,var(--theme) 80%,transparent),0 3px 0 #000}
+.lvl{font-size:13px;letter-spacing:3px;opacity:.8;margin-top:2px}
+.right{text-align:right;align-items:flex-end}
+.pct{font-family:'Lilita One',sans-serif;font-size:clamp(30px,8vw,44px);line-height:1;text-shadow:0 3px 0 #000}
+.hearts{font-size:18px;letter-spacing:2px}
+
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;padding-bottom:12px}
+.machine{position:relative;width:var(--S);height:var(--S)}
+.machine .back{position:absolute;inset:-7%;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--theme) 20%,#000) 0 56%,color-mix(in srgb,var(--theme) 35%,#000) 57% 59%,#020402 60% 66%,color-mix(in srgb,var(--theme) 25%,#000) 67% 68%,transparent 69%)}
+.clamp{position:absolute;width:16%;height:9%;border-radius:10px;border:3px solid color-mix(in srgb,var(--theme) 55%,#000);background:color-mix(in srgb,var(--theme) 15%,#000)}
+.clamp.a{left:-3%;top:4%;transform:rotate(-35deg)} .clamp.b{right:-3%;top:4%;transform:rotate(35deg)}
+.clamp.c{left:-9%;top:46%;width:9%;height:12%} .clamp.d{right:-9%;top:46%;width:9%;height:12%}
+.machine.shake{animation:shake .45s}
+@keyframes shake{10%,90%{transform:translateX(-3px)}20%,80%{transform:translateX(6px)}30%,50%,70%{transform:translateX(-12px)}40%,60%{transform:translateX(12px)}}
+svg.ring{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--theme) 70%,transparent))}
+.seg.on{fill:var(--theme)}
+.seg.off{fill:color-mix(in srgb,var(--theme) 9%,#030503);opacity:1}
+.ring.flash .seg.on{fill:#fff}
+
+.btn{position:absolute;left:50%;top:50%;width:62%;height:62%;transform:translate(-50%,-50%);border-radius:50%;cursor:pointer;
+  display:grid;place-items:center;text-align:center;color:var(--faceText);outline:none;
+  background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--face) 75%,#fff) 0%,var(--face) 50%,color-mix(in srgb,var(--face) 60%,#000) 100%);
+  box-shadow:0 0 0 calc(var(--S)*.024) #060806,0 0 0 calc(var(--S)*.032) color-mix(in srgb,var(--theme) 50%,#000),
+    0 calc(var(--S)*.035) 0 calc(var(--S)*.03) #000b,inset 0 calc(var(--S)*-.03) calc(var(--S)*.06) #0008,
+    0 0 calc(var(--S)*.14) color-mix(in srgb,var(--face) 50%,transparent);
+  transition:transform .07s}
+.btn.down{transform:translate(-50%,-47%) scale(.95)}
+.label{width:84%;pointer-events:none;line-height:1.04}
+.label>div{text-shadow:0 2px 0 #0009}
+body.light .label>div{text-shadow:none}
+.tag{font-size:calc(var(--S)*.04);color:#ffe26a;font-weight:700;margin-bottom:.25em}
+body.light .tag{color:#5a3b00}
+.small,.small2{font-size:calc(var(--S)*.048);font-weight:700}
+.big{font-family:'Lilita One',sans-serif;margin:.06em 0;-webkit-text-stroke:calc(var(--S)*.002) #0005;overflow-wrap:anywhere}
+.count{margin-top:.35em;font-size:calc(var(--S)*.042);letter-spacing:.12em;min-height:1.1em;font-weight:700}
+
+.hint{margin-top:calc(var(--S)*.09);opacity:.75;font-size:14px;letter-spacing:1px;text-align:center;min-height:20px}
+.rules{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;max-width:94vw;min-height:34px}
+.chip{background:#000b;border:2px solid var(--c);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;box-shadow:0 0 12px color-mix(in srgb,var(--c) 55%,transparent);animation:pop .35s}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;z-index:10;padding:18px;overflow:auto}
+.overlay.show{display:flex}
+.card{background:linear-gradient(#0e1b11,#050a06);border:2px solid color-mix(in srgb,var(--theme) 60%,#000);border-radius:26px;padding:24px 20px;max-width:440px;width:100%;text-align:center;box-shadow:0 0 50px color-mix(in srgb,var(--theme) 35%,transparent);animation:pop .3s}
+.title{font-family:'Lilita One',sans-serif;font-size:clamp(44px,13vw,60px);line-height:.92;text-shadow:0 0 22px var(--theme),0 5px 0 #000}
+.sub{opacity:.85;margin:10px 0 14px;font-size:15px}
+.mode{display:block;width:100%;margin:10px 0;padding:14px 16px;border-radius:18px;border:2px solid;cursor:pointer;text-align:left;font-family:inherit;color:#fff;background:#000a;transition:transform .1s}
+.mode:active{transform:scale(.97)}
+.mode.easy{border-color:#1fdc4a;box-shadow:0 0 16px #1fdc4a55} .mode.hard{border-color:#ff3b2f;box-shadow:0 0 16px #ff3b2f55}
+.mode b{font-family:'Lilita One',sans-serif;font-size:26px;display:block;letter-spacing:1px}
+.mode span{font-size:14px;opacity:.85}
+.mode small{display:block;margin-top:4px;color:#ffe26a;font-size:13px}
+.how{font-size:13px;opacity:.78;margin-top:10px;line-height:1.5;text-align:left}
+kbd{background:#fff2;border-radius:5px;padding:0 5px;font-family:inherit}
+.btns{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.b{padding:14px;border-radius:16px;border:none;cursor:pointer;font:700 18px 'Fredoka',sans-serif;color:#06130a;background:var(--theme);box-shadow:0 5px 0 color-mix(in srgb,var(--theme) 45%,#000)}
+.b:active{transform:translateY(3px);box-shadow:0 2px 0 color-mix(in srgb,var(--theme) 45%,#000)}
+.b.ghost{background:#ffffff14;color:#fff;box-shadow:none;border:2px solid #ffffff33}
+.reason{font-size:19px;margin:12px 0 6px;line-height:1.35}
+.stats{display:flex;justify-content:center;gap:22px;margin:14px 0 4px}
+.stats div{font-size:13px;opacity:.8}
+.stats b{display:block;font-family:'Lilita One',sans-serif;font-size:28px;opacity:1}
+.record{color:#ffe26a;font-weight:700;margin-top:6px;min-height:22px}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="strut l"></div><div class="strut r"></div>
+<canvas id="sparks"></canvas>
+
+<div class="app">
+  <div class="hud">
+    <div class="col">
+      <button class="iconbtn" id="pauseBtn" title="Pausar / parar">❚❚</button>
+      <button class="iconbtn" id="soundBtn" title="Som">♪</button>
+    </div>
+    <div class="mid">
+      <div class="timer" id="timer">00:00.0</div>
+      <div class="lvl" id="lvl">FASE 1/25</div>
+    </div>
+    <div class="col right">
+      <div class="pct" id="pct">0%</div>
+      <div class="hearts" id="hearts"></div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="machine" id="machine">
+      <div class="back"></div>
+      <div class="clamp a"></div><div class="clamp b"></div><div class="clamp c"></div><div class="clamp d"></div>
+      <svg class="ring" id="ring" viewBox="0 0 200 200"></svg>
+      <div class="btn" id="btn" role="button" aria-label="Botão">
+        <div class="label">
+          <div class="tag" id="tTag"></div>
+          <div class="small" id="tSmall"></div>
+          <div class="big" id="tBig">APERTA AÍ</div>
+          <div class="small2" id="tSmall2"></div>
+          <div class="count" id="tCount"></div>
+        </div>
+      </div>
+    </div>
+    <div class="hint" id="hint"></div>
+    <div class="rules" id="rules"></div>
+  </div>
+</div>
+
+<!-- MENU -->
+<div class="overlay show" id="menu">
+  <div class="card">
+    <div class="title">APERTA<br>AÍ!</div>
+    <p class="sub">Aperte o botão. Ou não. Depende da regra… e as regras mudam.</p>
+    <button class="mode easy" data-mode="easy"><b>😎 FÁCIL</b><span>25 fases · 3 vidas · regras ficam na tela · contador de toques</span><small id="bestEasy"></small></button>
+    <button class="mode hard" data-mode="hard"><b>💀 DIFÍCIL</b><span>40 fases · 2 vidas · mais rápido · regras só na sua cabeça</span><small id="bestHard"></small></button>
+    <div class="how"><b>Como jogar:</b> toque no botão (no PC, <kbd>Espaço</kbd>; <kbd>Esc</kbd> pausa). Leia rápido, conte, faça contas, decore números e respeite as <b>regras</b> que vão se acumulando. Atenção: uma regra pode valer mais que o que está escrito no botão!</div>
+  </div>
+</div>
+
+<!-- PAUSA -->
+<div class="overlay" id="pause">
+  <div class="card">
+    <div class="title" style="font-size:46px">PAUSADO</div>
+    <p class="sub">O cronômetro está parado.</p>
+    <div class="btns">
+      <button class="b" id="resumeBtn">▶ Continuar</button>
+      <button class="b ghost" id="restartBtn">↻ Recomeçar</button>
+      <button class="b ghost" id="quitBtn">■ Parar e voltar ao menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ERRO -->
+<div class="overlay" id="failO">
+  <div class="card" style="border-color:#ff3b2f;box-shadow:0 0 50px #ff3b2f55">
+    <div class="title" style="text-shadow:0 0 22px #ff3b2f,0 5px 0 #000">ERROU!</div>
+    <div class="reason" id="failReason"></div>
+    <div class="hearts" id="failHearts" style="font-size:26px;margin-top:8px"></div>
+    <div class="btns"><button class="b" id="retryBtn" style="--theme:#ff5a4f">Tentar de novo</button></div>
+  </div>
+</div>
+
+<!-- FIM -->
+<div class="overlay" id="endO">
+  <div class="card">
+    <div class="title" id="endTitle"></div>
+    <div class="reason" id="endText"></div>
+    <div class="stats">
+      <div><b id="endTime"></b>tempo</div>
+      <div><b id="endLvl"></b>fases</div>
+      <div><b id="endFails"></b>erros</div>
+    </div>
+    <div class="record" id="endRecord"></div>
+    <div class="btns">
+      <button class="b" id="againBtn">↻ Jogar de novo</button>
+      <button class="b ghost" id="menuBtn">Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================== utilidades ================== */
+const $ = s => document.querySelector(s);
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const body = document.body;
+
+const COLORS = {
+  verde:   { name: 'VERDE',    hex: '#22e05a' },
+  amarelo: { name: 'AMARELO',  hex: '#ffd21f', light: true },
+  roxo:    { name: 'ROXO',     hex: '#a855f7' },
+  laranja: { name: 'LARANJA',  hex: '#ff8a1f' },
+  rosa:    { name: 'ROSA',     hex: '#ff4fa3' },
+  branco:  { name: 'BRANCO',   hex: '#eef2f6', light: true },
+  azul:    { name: 'AZUL',     hex: '#2f7bff' },
+  vermelho:{ name: 'VERMELHO', hex: '#ff2a1f' }
+};
+const CYCLE = ['verde', 'amarelo', 'roxo', 'laranja', 'rosa', 'branco']; // azul e vermelho são reservados para as regras
+const DEFAULT_THEME = '#1fdc4a', DEFAULT_FACE = '#3a3d3c';
+
+/* ================== configuração dos modos ================== */
+const CFG = {
+  easy: {
+    name: 'Fácil', lives: 3, speed: 1, nMin: 2, nMax: 4, cycleMs: 950, timingWin: .2,
+    holdT: [2], holdTol: 1500, overrideP: .35, decoyP: .12, showCount: true, showRules: true, showHold: true,
+    mash: [8, 10], memMax: 6,
+    plan: ['press','dontPress','press','pressN','colorWait','dontPress','rem','press','math','recall',
+           'ruleBlue','R','R','timing','R','rem','hold','R','recall','ruleRed','R','R','R','R','final']
+  },
+  hard: {
+    name: 'Difícil', lives: 2, speed: .7, nMin: 3, nMax: 7, cycleMs: 620, timingWin: .12,
+    holdT: [2, 3, 4], holdTol: 900, overrideP: .4, decoyP: .25, showCount: false, showRules: false, showHold: false,
+    mash: [12, 15], memMax: 7,
+    plan: ['press','dontPress','pressN','colorWait','rem','math','ruleBlue','R','R','recall',
+           'timing','R','rem','ruleBoss','R','R','R','recallPlus','R','stroop',
+           'R','ruleRed','R','rem','R','R','rem','R','R','ruleFlip',
+           'R','recallFirst','R','R','R','R','stroop','R','R','final']
+  }
+};
+const POOL_EASY = ['press','dontPress','pressN','math','colorWait','parity','timing','hold','mash'];
+const POOL_HARD = [...POOL_EASY, 'stroop', 'stroop'];
+
+/* ================== som ================== */
+let AC = null, soundOn = true;
+function beep(f, d, type = 'square', vol = .06, f2) {
+  if (!soundOn) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .03);
+  } catch (e) {}
+}
+const sfx = {
+  press: () => beep(430, .05, 'square', .04),
+  ok:    () => { beep(660, .09, 'triangle', .09); setTimeout(() => beep(990, .13, 'triangle', .09), 80); },
+  fail:  () => beep(200, .5, 'sawtooth', .09, 55),
+  info:  () => beep(520, .16, 'triangle', .07, 800),
+  tick:  () => beep(950, .025, 'sine', .025),
+  win:   () => [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => beep(f, .2, 'triangle', .09), i * 120))
+};
+
+/* ================== anel de segmentos ================== */
+const NSEG = 32, ARC = 300, START = -105, STEP = ARC / NSEG;
+const ringEl = $('#ring'), segs = [];
+const pol = (r, deg) => { const a = deg * Math.PI / 180; return (100 + r * Math.cos(a)).toFixed(2) + ',' + (100 + r * Math.sin(a)).toFixed(2); };
+for (let i = 0; i < NSEG; i++) {
+  const a0 = START - i * STEP - 1.3, a1 = START - (i + 1) * STEP + 1.3, r1 = 73, r2 = 95;
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', `M${pol(r2, a0)} A${r2} ${r2} 0 0 0 ${pol(r2, a1)} L${pol(r1, a1)} A${r1} ${r1} 0 0 1 ${pol(r1, a0)}Z`);
+  const mid = (START - (i + .5) * STEP) * Math.PI / 180;
+  p.dataset.op = (.38 + .62 * (Math.sin(mid) + 1) / 2).toFixed(2); // parte de baixo mais brilhante
+  p.setAttribute('class', 'seg on'); p.setAttribute('opacity', p.dataset.op);
+  ringEl.appendChild(p); segs.push(p);
+}
+let lastLit = -1;
+function updateRing(frac) {
+  const lit = Math.max(0, Math.min(NSEG, Math.ceil(frac * NSEG)));
+  if (lit === lastLit) return; lastLit = lit;
+  segs.forEach((s, i) => {
+    if (i < lit) { s.setAttribute('class', 'seg on'); s.setAttribute('opacity', s.dataset.op); }
+    else { s.setAttribute('class', 'seg off'); s.setAttribute('opacity', 1); }
+  });
+}
+
+/* ================== faíscas de fundo ================== */
+const cv = $('#sparks'), cx = cv.getContext('2d'); let sparks = [];
+function resize() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+addEventListener('resize', resize); resize();
+function newSpark(top) { return { x: Math.random() * cv.width, y: top ? -Math.random() * 60 : Math.random() * cv.height, v: (.06 + Math.random() * .18) * devicePixelRatio, len: (6 + Math.random() * 22) * devicePixelRatio, a: .25 + Math.random() * .6 }; }
+for (let i = 0; i < 34; i++) sparks.push(newSpark(false));
+function drawSparks(dt) {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  cx.lineWidth = 2 * devicePixelRatio; cx.lineCap = 'round';
+  for (const s of sparks) {
+    s.y += s.v * dt;
+    if (s.y - s.len > cv.height) Object.assign(s, newSpark(true));
+    cx.strokeStyle = `rgba(255,214,70,${s.a})`;
+    cx.beginPath(); cx.moveTo(s.x, s.y); cx.lineTo(s.x, s.y - s.len); cx.stroke();
+  }
+}
+
+/* ================== estado ================== */
+let G = { state: 'menu', mode: 'easy', c: CFG.easy, plan: CFG.easy.plan, idx: 0, lives: 3, time: 0, rules: [], boss: false, mem: [], fails: 0 };
+let L = null;
+
+function setFace(key) {
+  if (key) {
+    const c = COLORS[key];
+    body.style.setProperty('--face', c.hex); body.style.setProperty('--theme', c.hex);
+    body.style.setProperty('--faceText', c.light ? '#141414' : '#fff');
+    body.classList.toggle('light', !!c.light);
+  } else {
+    body.style.setProperty('--face', DEFAULT_FACE); body.style.setProperty('--theme', DEFAULT_THEME);
+    body.style.setProperty('--faceText', '#fff'); body.classList.remove('light');
+  }
+}
+
+/* ================== construção das fases ================== */
+function mk(o) {
+  return Object.assign({ kind: 'play', mode: 'press', tag: '', small: '', big: '', small2: '', bigColor: null, face: null, cycle: null, dur: 3000,
+    timeoutMsg: 'O tempo acabou e você não apertou!', pressMsg: 'Era para NÃO apertar!' }, o);
+}
+const speedF = () => G.c.speed * (1 - .22 * G.idx / G.plan.length);
+
+function genExpr(hard) {
+  for (;;) {
+    let a, b, c, n, e;
+    if (hard && Math.random() < .4) { a = rnd(2, 4); b = rnd(2, 3); c = rnd(1, a * b - 1); n = a * b - c; e = `${a}×${b}−${c}`; }
+    else if (Math.random() < .5) { a = rnd(2, 9); b = rnd(1, 9); c = rnd(1, a + b - 1); n = a + b - c; e = `${a}+${b}−${c}`; }
+    else { a = rnd(4, 12); b = rnd(1, a - 1); c = rnd(1, 6); n = a - b + c; e = `${a}−${b}+${c}`; }
+    if (n >= 1 && n <= (hard ? 8 : 5)) return { n, e };
+  }
+}
+
+function build(spec) {
+  const c = G.c, f = speedF(), hard = G.mode === 'hard';
+  if (spec === 'R') {
+    const pool = (hard || G.idx >= 14) ? POOL_HARD : POOL_EASY;
+    let t; do { t = pick(pool); } while (t === G.lastType);
+    spec = t;
+  }
+  switch (spec) {
+    case 'press':
+      return mk({ type: 'press', big: pick(['Aperte', 'Aperte!', 'Aperta aí!', 'Pressione', 'Agora!']), dur: 3000 * f + 500, timeoutMsg: 'Era só apertar! 😅' });
+    case 'dontPress':
+      return mk({ type: 'dontPress', mode: 'none', big: pick(['Não aperte', 'Não toque!', 'Nem pense!', 'Espera…', 'Calma aí', 'Tira o dedo!']), dur: Math.max(1600, 2700 * f) });
+    case 'pressN': {
+      const n = rnd(c.nMin, c.nMax);
+      return mk({ type: 'pressN', mode: 'count', n, small: 'Aperte', big: String(n), small2: n === 1 ? 'vez' : 'vezes', dur: (2000 + n * 560) * Math.max(f, .8) });
+    }
+    case 'math': {
+      const { n, e } = genExpr(hard);
+      return mk({ type: 'math', mode: 'count', n, small: 'Aperte', big: e, small2: 'vezes', dur: (4300 + n * 500) * Math.max(f, .85), reveal: ` (${e} = ${n})` });
+    }
+    case 'rem': {
+      const n = rnd(2, c.memMax);
+      return mk({ kind: 'info', type: 'rem', small: '🧠 Lembre deste número', big: String(n), dur: hard ? 1700 : 2600, hint: 'decore!', onStart() { G.mem.push(n); } });
+    }
+    case 'recall': {
+      const m = G.mem.at(-1) ?? 3;
+      return mk({ type: 'recall', mode: 'count', n: m, hideTarget: true, small: 'Aperte o número', big: '🧠 ?', small2: 'que você decorou', dur: 3800 + m * 550, reveal: ` (o número era ${m})` });
+    }
+    case 'recallPlus': {
+      const m = G.mem.at(-1) ?? 3, k = rnd(1, 3), n = m + k;
+      return mk({ type: 'recall', mode: 'count', n, hideTarget: true, small: 'Aperte', big: `🧠 + ${k}`, small2: 'vezes', dur: 4000 + n * 500, reveal: ` (era ${m} + ${k} = ${n})` });
+    }
+    case 'recallFirst': {
+      const m = G.mem.length > 1 ? G.mem.at(-2) : (G.mem.at(-1) ?? 3);
+      return mk({ type: 'recall', mode: 'count', n: m, hideTarget: true, small: 'Aperte o PRIMEIRO', big: '🧠 ?', small2: 'dos dois números', dur: 3800 + m * 550, reveal: ` (o primeiro era ${m})` });
+    }
+    case 'colorWait': {
+      const target = pick(CYCLE), iv = Math.max(380, c.cycleMs * (hard ? f / c.speed : 1)), slots = rnd(9, 12);
+      const seq = []; let next = rnd(2, 3), prev = null;
+      for (let i = 0; i < slots; i++) {
+        if (i === next) { seq.push(target); next = i + rnd(3, 4); }
+        else { let k; do { k = pick(CYCLE); } while (k === target || k === prev); seq.push(k); }
+        prev = seq[i];
+      }
+      return mk({ type: 'colorWait', mode: 'colorWait', target, cycle: seq, interval: iv, small: 'Aperte quando ficar', big: COLORS[target].name, dur: iv * slots, timeoutMsg: `Você não apertou no ${COLORS[target].name}!` });
+    }
+    case 'parity': {
+      const n = rnd(1, 20), want = hard && Math.random() < .5 ? 'ÍMPAR' : 'PAR', ok = want === 'PAR' ? n % 2 === 0 : n % 2 === 1;
+      return mk({ type: 'parity', mode: ok ? 'press' : 'none', small: `Aperte só se for ${want}`, big: String(n), dur: 3000 * f + 400,
+        timeoutMsg: `${n} é ${want}! Tinha que apertar.`, pressMsg: `${n} não é ${want}!` });
+    }
+    case 'timing':
+      return mk({ type: 'timing', mode: 'timing', small: 'Aperte no', big: 'FINALZINHO', small2: 'do anel', dur: rnd(2600, 4000) * (hard ? .9 : 1), win: c.timingWin, timeoutMsg: 'Passou do ponto! Era no finalzinho.' });
+    case 'hold': {
+      const T = pick(c.holdT);
+      return mk({ type: 'hold', mode: 'hold', T: T * 1000, small: 'Segure por', big: `${T} s`, small2: hard ? 'e solte (sem contador!)' : 'e solte', dur: T * 1000 + 3600, timeoutMsg: 'Você nem segurou!' });
+    }
+    case 'mash': {
+      const n = rnd(c.mash[0], c.mash[1]);
+      return mk({ type: 'mash', mode: 'mash', n, small: 'Aperte', big: `${n}×`, small2: 'RÁPIDO!', dur: hard ? n * 260 + 300 : n * 380 + 700 });
+    }
+    case 'stroop': {
+      const words = ['verde', 'amarelo', 'roxo', 'laranja', 'rosa'];
+      const w = pick(words), match = Math.random() < .5;
+      let col = w; if (!match) do { col = pick(words); } while (col === w);
+      return mk({ type: 'stroop', mode: match ? 'press' : 'none', small: 'Aperte se a COR', big: COLORS[w].name, bigColor: COLORS[col].hex, small2: 'for igual à palavra', dur: 3000 * f + 500,
+        timeoutMsg: `A cor era ${COLORS[col].name} mesmo! Tinha que apertar.`, pressMsg: `A palavra era ${COLORS[w].name}, mas a cor era ${COLORS[col].name}!` });
+    }
+    case 'final': {
+      const n = hard ? 20 : 14;
+      return mk({ type: 'final', mode: 'mash', n, noMods: true, small: '🏁 ÚLTIMA FASE', big: `${n}×`, small2: 'RÁPIDO!', dur: hard ? n * 240 + 400 : n * 340 + 900 });
+    }
+    case 'ruleBlue':
+      return mk({ kind: 'info', type: 'rule', face: 'azul', small: '⚠ NOVA REGRA', big: 'AZUL', small2: '= SEMPRE aperte!', dur: 4300,
+        onStart() { G.rules = G.rules.filter(r => r.id !== 'blue'); G.rules.push({ id: 'blue', color: 'azul', action: 'press' }); } });
+    case 'ruleRed':
+      return mk({ kind: 'info', type: 'rule', face: 'vermelho', small: '⚠ NOVA REGRA', big: 'VERMELHO', small2: '= NUNCA aperte!', dur: 4300,
+        onStart() { G.rules = G.rules.filter(r => r.id !== 'red'); G.rules.push({ id: 'red', color: 'vermelho', action: 'never' }); } });
+    case 'ruleBoss':
+      return mk({ kind: 'info', type: 'rule', small: '⚠ NOVA REGRA', big: '👔 O CHEFE MANDOU', small2: 'só obedeça ordens que comecem assim', dur: 5000,
+        onStart() { G.boss = true; } });
+    case 'ruleFlip':
+      return mk({ kind: 'info', type: 'rule', face: 'azul', small: '⚠ A REGRA MUDOU!', big: 'AZUL', small2: '= agora NUNCA aperte!', dur: 4500,
+        onStart() { G.rules = G.rules.filter(r => r.id !== 'blue'); G.rules.push({ id: 'blue', color: 'azul', action: 'never' }); } });
+  }
+}
+
+/* Regras permanentes podem passar por cima da instrução escrita */
+function applyMods(l) {
+  if (l.kind === 'info' || l.noMods) return;
+  // Regra do chefe
+  if (G.boss && l.type !== 'recall') {
+    if (Math.random() < .35) {
+      l.tag = ''; l.mode = 'none'; l.dur = Math.min(l.dur, 2900);
+      l.pressMsg = 'O chefe NÃO mandou! 👔 Sem "o chefe mandou", não aperta.';
+    } else l.tag = '👔 O chefe mandou:';
+  }
+  // Regras de cor (prioridade máxima)
+  const eligible = !['colorWait', 'recall', 'stroop'].includes(l.type);
+  if (eligible && G.rules.length && Math.random() < G.c.overrideP) {
+    const r = pick(G.rules), nm = COLORS[r.color].name;
+    l.face = r.color; l.cycle = null; l.overridden = true;
+    if (r.action === 'press') { l.mode = 'press'; l.dur = Math.max(l.dur, 2500); l.timeoutMsg = `O botão estava ${nm}! Regra: ${nm} = SEMPRE aperte.`; }
+    else { l.mode = 'none'; l.dur = Math.min(l.dur, 2900); l.pressMsg = `O botão estava ${nm}! Regra: ${nm} = NUNCA aperte.`; }
+  } else if (!l.cycle && l.type !== 'stroop' && G.rules.length && Math.random() < G.c.decoyP) {
+    l.face = pick(CYCLE); // cor "pegadinha", não muda nada
+  }
+}
+
+/* ================== fluxo ================== */
+function newGame(mode) {
+  const c = CFG[mode];
+  G = { state: 'playing', mode, c, plan: c.plan.slice(), idx: 0, lives: c.lives, time: 0, mem: [], rules: [], boss: false, fails: 0, lastType: null, betweenT: 0 };
+  hideAll(); startLevel();
+}
+
+function startLevel() {
+  L = build(G.plan[G.idx]);
+  if (L.kind === 'info') { L.onStart && L.onStart(); } else applyMods(L);
+  Object.assign(L, { t: 0, presses: 0, settleAt: null, holding: false, holdStart: 0, lastCycle: -1, cur: null, done: false });
+  G.lastType = L.type; G.state = 'playing';
+  $('#machine').classList.remove('shake');
+  render();
+  if (L.kind === 'info') sfx.info();
+}
+
+const fitBig = t => { const n = [...t].length; return n <= 2 ? .21 : n <= 4 ? .15 : n <= 7 ? .11 : n <= 10 ? .085 : .066; };
+function setTexts(tag, small, big, small2, bigColor) {
+  $('#tTag').textContent = tag || ''; $('#tSmall').textContent = small || ''; $('#tSmall2').textContent = small2 || '';
+  const b = $('#tBig'); b.textContent = big || ''; b.style.fontSize = `calc(var(--S) * ${fitBig(big || '')})`;
+  b.style.color = bigColor || '';
+}
+function render() {
+  setFace(L.cycle ? L.cycle[0] : L.face);
+  setTexts(L.tag, L.small, L.big, L.small2, L.bigColor);
+  updateCount();
+  $('#hint').textContent = L.kind === 'info' ? (L.hint || 'toque para continuar') : 'toque no botão · espaço no PC';
+  renderRules(); lastLit = -1; updateRing(1);
+}
+function updateCount() {
+  const el = $('#tCount'); let s = '';
+  if (L.mode === 'mash') s = `${L.presses}/${L.n}`;
+  else if (L.mode === 'count' && G.c.showCount) s = L.hideTarget ? '●'.repeat(L.presses) : '●'.repeat(Math.min(L.presses, L.n)) + '○'.repeat(Math.max(0, L.n - L.presses));
+  el.textContent = s;
+}
+function renderRules() {
+  const el = $('#rules'); el.innerHTML = '';
+  const items = G.rules.map(r => ({ c: COLORS[r.color].hex, t: `${COLORS[r.color].name} → ${r.action === 'press' ? 'sempre aperte' : 'nunca aperte'}` }));
+  if (G.boss) items.push({ c: '#ffe26a', t: '👔 só obedeça "o chefe mandou"' });
+  if (!items.length) return;
+  if (!G.c.showRules && !(L && L.kind === 'info')) items.splice(0, items.length, { c: '#888', t: `🧠 ${items.length} regra${items.length > 1 ? 's' : ''} ativa${items.length > 1 ? 's' : ''} — lembra?` });
+  for (const it of items) { const d = document.createElement('div'); d.className = 'chip'; d.style.setProperty('--c', it.c); d.textContent = it.t; el.appendChild(d); }
+}
+
+function tick(dt) {
+  if (!L || L.done) return;
+  L.t += dt;
+  if (L.cycle) {
+    const i = Math.min(L.cycle.length - 1, Math.floor(L.t / L.interval));
+    if (i !== L.lastCycle) { L.lastCycle = i; L.cur = L.cycle[i]; setFace(L.cur); if (i > 0) sfx.tick(); }
+  }
+  if (L.mode === 'hold' && L.holding) {
+    const h = L.t - L.holdStart;
+    if (G.c.showHold) $('#tCount').textContent = (h / 1000).toFixed(1) + ' s';
+    if (h > L.T + G.c.holdTol) { fail(`Segurou demais! (${(h / 1000).toFixed(1)} s)`); return; }
+  }
+  if (L.settleAt !== null && L.t >= L.settleAt) { success(); return; }
+  if (L.t >= L.dur) { timeout(); return; }
+  updateRing(1 - L.t / L.dur);
+}
+
+function timeout() {
+  if (L.kind === 'info') { advance(); return; }
+  switch (L.mode) {
+    case 'none': success(); break;
+    case 'count': L.presses === L.n ? success() : fail(countMsg(false)); break;
+    case 'mash': fail(`Faltou velocidade! ${L.presses}/${L.n}`); break;
+    case 'hold': fail(L.holding ? 'O tempo acabou e você ainda segurava!' : L.timeoutMsg); break;
+    default: fail(L.timeoutMsg);
+  }
+}
+function countMsg(over) {
+  const p = L.presses;
+  if (L.hideTarget) return (over ? `Passou! Você apertou ${p} vezes.` : `Você apertou ${p} vez${p === 1 ? '' : 'es'}.`) + L.reveal;
+  return (over ? `Passou! Eram ${L.n}, você apertou ${p}.` : `Você apertou ${p} de ${L.n} vezes.`) + (L.reveal || '');
+}
+
+function down() {
+  $('#btn').classList.add('down');
+  if (G.state !== 'playing' || !L || L.done) return;
+  if (L.kind === 'info') { if (L.t > 700) { sfx.press(); advance(); } return; }
+  if (L.t < 120) return;
+  sfx.press(); L.presses++;
+  switch (L.mode) {
+    case 'press': success(); break;
+    case 'none': fail(L.pressMsg); break;
+    case 'count':
+      if (L.presses > L.n) fail(countMsg(true));
+      else { if (L.presses === L.n) L.settleAt = L.t + 750; updateCount(); }
+      break;
+    case 'mash': updateCount(); if (L.presses >= L.n) success(); break;
+    case 'colorWait':
+      if (L.cur === L.target) success();
+      else fail(`Você apertou no ${COLORS[L.cur].name}! Era no ${COLORS[L.target].name}.`);
+      break;
+    case 'timing': {
+      const left = 1 - L.t / L.dur;
+      if (left <= L.win) success(); else fail(`Cedo demais! Ainda faltava ${Math.round(left * 100)}% do anel.`);
+      break;
+    }
+    case 'hold': L.holding = true; L.holdStart = L.t; break;
+  }
+}
+function up() {
+  $('#btn').classList.remove('down');
+  if (G.state !== 'playing' || !L || L.done) return;
+  if (L.mode === 'hold' && L.holding) {
+    L.holding = false;
+    const h = L.t - L.holdStart;
+    if (h < L.T) fail(`Soltou cedo! Segurou só ${(h / 1000).toFixed(1)} s.`); else success();
+  }
+}
+
+function success() {
+  L.done = true; sfx.ok();
+  G.state = 'between'; G.betweenT = 520;
+  setTexts('', pick(['Boa!', 'Isso!', 'Show!', 'Perfeito!', 'Mandou bem!']), '✓', '', '');
+  $('#tCount').textContent = '';
+  ringEl.classList.add('flash'); setTimeout(() => ringEl.classList.remove('flash'), 260);
+}
+function advance() {
+  G.idx++;
+  if (G.idx >= G.plan.length) win(); else startLevel();
+}
+function fail(msg) {
+  L.done = true; L.holding = false; G.fails++; G.lives--;
+  sfx.fail(); try { navigator.vibrate && navigator.vibrate(250); } catch (e) {}
+  body.style.setProperty('--theme', '#ff2a1f');
+  const m = $('#machine'); m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake');
+  G.state = 'failed';
+  setTimeout(() => {
+    if (G.lives <= 0) return gameOver(msg);
+    $('#failReason').textContent = msg;
+    $('#failHearts').textContent = hearts();
+    $('#failO').classList.add('show');
+  }, 700);
+}
+function retry() { hideAll(); startLevel(); }
+
+function hearts() { return '❤️'.repeat(Math.max(0, G.lives)) + '🖤'.repeat(Math.max(0, G.c.lives - G.lives)); }
+function fmt(ms) { const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, d = Math.floor(ms / 100) % 10; return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${d}`; }
+
+function bestKey(m) { return 'apertaai_best_' + m; }
+function getBest(m) { try { const v = localStorage.getItem(bestKey(m)); return v ? +v : null; } catch (e) { return null; } }
+function setBest(m, v) { try { localStorage.setItem(bestKey(m), v); } catch (e) {} }
+
+function showEnd(title, text, lvlDone, record) {
+  $('#endTitle').textContent = title; $('#endText').textContent = text;
+  $('#endTime').textContent = fmt(G.time); $('#endLvl').textContent = `${lvlDone}/${G.plan.length}`;
+  $('#endFails').textContent = G.fails; $('#endRecord').textContent = record || '';
+  $('#endO').classList.add('show');
+}
+function gameOver(msg) {
+  G.state = 'over'; setFace(null);
+  showEnd('FIM DE JOGO', msg + ' Acabaram suas vidas.', G.idx, '');
+}
+function win() {
+  G.state = 'won'; setFace(null); sfx.win(); updateRing(1);
+  setTexts('', 'VOCÊ VENCEU', '🏆', 'o botão foi domado', '');
+  const best = getBest(G.mode); let rec = best ? `Recorde (${G.c.name}): ${fmt(best)}` : '';
+  if (!best || G.time < best) { setBest(G.mode, Math.round(G.time)); rec = '⭐ NOVO RECORDE! ⭐'; }
+  setTimeout(() => showEnd('VOCÊ VENCEU!', `Modo ${G.c.name} completo. Ninguém manda em você… só as regras.`, G.plan.length, rec), 900);
+}
+
+function pause() {
+  if (G.state !== 'playing' && G.state !== 'between') return;
+  G.prev = G.state; G.state = 'paused';
+  if (L) L.holding = false;
+  $('#btn').classList.remove('down');
+  $('#pause').classList.add('show');
+}
+function resume() { $('#pause').classList.remove('show'); G.state = G.prev || 'playing'; }
+function hideAll() { document.querySelectorAll('.overlay').forEach(o => o.classList.remove('show')); }
+function showMenu() {
+  hideAll(); G.state = 'menu'; L = null; setFace(null);
+  G.rules = []; G.boss = false; renderRules();
+  setTexts('', '', 'APERTA AÍ', '', ''); $('#tCount').textContent = ''; $('#hint').textContent = '';
+  lastLit = -1; updateRing(1);
+  const be = getBest('easy'), bh = getBest('hard');
+  $('#bestEasy').textContent = be ? `🏆 Recorde: ${fmt(be)}` : '';
+  $('#bestHard').textContent = bh ? `🏆 Recorde: ${fmt(bh)}` : '';
+  $('#menu').classList.add('show');
+}
+
+/* ================== HUD + loop ================== */
+function hud() {
+  const total = G.plan.length;
+  $('#timer').textContent = fmt(G.time);
+  $('#lvl').textContent = G.state === 'menu' ? 'ESCOLHA O MODO' : `FASE ${Math.min(G.idx + 1, total)}/${total} · ${G.c.name.toUpperCase()}`;
+  $('#pct').textContent = Math.floor((G.state === 'won' ? total : G.idx) / total * 100) + '%';
+  $('#hearts').textContent = G.state === 'menu' ? '' : hearts();
+}
+let last = performance.now();
+function loop(ts) {
+  const dt = Math.min(60, ts - last); last = ts;
+  if (G.state === 'playing' || G.state === 'between') G.time += dt;
+  if (G.state === 'playing') tick(dt);
+  else if (G.state === 'between') { G.betweenT -= dt; if (G.betweenT <= 0) advance(); }
+  drawSparks(dt); hud();
+  requestAnimationFrame(loop);
+}
+
+/* ================== entradas ================== */
+const btn = $('#btn');
+btn.addEventListener('pointerdown', e => { e.preventDefault(); down(); });
+addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('blur', up);
+btn.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if (e.code === 'Escape') { G.state === 'paused' ? resume() : pause(); return; }
+  if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) {
+    if (document.querySelector('.overlay.show')) return;
+    e.preventDefault(); down();
+  }
+});
+addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter') up(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => newGame(b.dataset.mode)));
+$('#pauseBtn').addEventListener('click', () => { if (G.state === 'paused') resume(); else pause(); });
+$('#soundBtn').addEventListener('click', () => { soundOn = !soundOn; $('#soundBtn').classList.toggle('off', !soundOn); });
+$('#resumeBtn').addEventListener('click', resume);
+$('#restartBtn').addEventListener('click', () => newGame(G.mode));
+$('#quitBtn').addEventListener('click', showMenu);
+$('#retryBtn').addEventListener('click', retry);
+$('#againBtn').addEventListener('click', () => newGame(G.mode));
+$('#menuBtn').addEventListener('click', showMenu);
+
+showMenu();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
